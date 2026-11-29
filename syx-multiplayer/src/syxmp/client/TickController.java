@@ -76,6 +76,9 @@ public final class TickController {
         initMs = 0;
     }
 
+    private static final int TEST_DESYNC_AT = Integer.getInteger("syxmp.test.desyncat", 0);
+    private static boolean testDesyncDone;
+
     private static final boolean PAUSED_STEP = "1".equals(System.getProperty("syxmp.pausedstep"));
     private static final boolean NO_MIRROR = "1".equals(System.getProperty("syxmp.nomirror"));
 
@@ -319,6 +322,13 @@ public final class TickController {
             GAME.update(TickRate.SUBSTEP_DS);
             BattleSync.step(TickRate.SUBSTEP_DS);
             syxmp.sync.GenBattleSync.step(TickRate.SUBSTEP_DS);
+            // Test only (-Dsyxmp.test.desyncat=T, joiner): one extra draw at Timer unit T, once per
+            // process - a forced desync, to exercise the resync / rejoin path.
+            if (TEST_DESYNC_AT > 0 && !testDesyncDone && timer >= TEST_DESYNC_AT && !Multiplayer.session.isHost) {
+                testDesyncDone = true;
+                RND.rInt();
+                MpLog.info("[test] forced desync at timer " + timer);
+            }
             // One post-step draw fingerprints (seed, updateI, draws consumed):
             // it diverges as soon as any client's sim used the RNG differently.
             syxmp.desync.SyncCoordinator.recordSubStep(RND.rInt(), GAME.updateI(), timer);

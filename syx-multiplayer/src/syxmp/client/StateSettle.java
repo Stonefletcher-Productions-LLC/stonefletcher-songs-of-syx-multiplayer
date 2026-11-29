@@ -71,6 +71,10 @@ public final class StateSettle {
             for (init.race.Race r : init.race.RACES.all())
                 GAME.events().riot.shouldEmigrate(r);
             armies();
+            // RDOwner.prevOwner(reg) clears a stale previous owner when it is read (the diplomacy
+            // deal screen reads it): normalise it on every PC before hashing.
+            for (world.map.regions.Region r : world.WORLD.REGIONS().all())
+                world.region.RD.OWNER().prevOwner(r);
         } catch (ReflectiveOperationException | RuntimeException e) {
             broken = true;
             MpLog.err("state settle failed; disabled", e);

@@ -195,6 +195,27 @@ public final class Determinism {
         }
     }
 
+    private static java.lang.reflect.Field fDestX, fDestY;
+
+    /** WPath.moving(e) for drawing and panels: the same answer, without zeroing the movement remainder. */
+    public static boolean wpathMovingView(world.map.pathing.WPath p, snake2d.util.datatypes.RECTANGLEE e) {
+        if (Multiplayer.active() && !Multiplayer.ticking && !Multiplayer.executingCmds) {
+            try {
+                if (fDestX == null) {
+                    fDestX = world.map.pathing.WPath.class.getDeclaredField("destX");
+                    fDestY = world.map.pathing.WPath.class.getDeclaredField("destY");
+                    fDestX.setAccessible(true);
+                    fDestY.setAccessible(true);
+                }
+                if (fDestX.getShort(p) == -1 || fDestY.getShort(p) == -1)
+                    return false; // (vanilla would also write movement = 0 here)
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                return false;
+            }
+        }
+        return p.moving(e);
+    }
+
     /** Stands in for VIEW.RI() inside the simulation packages (see TickGuardVisitor). */
     public static int renderI() {
         if (Multiplayer.active() && !Multiplayer.reloading && TickController.inLockstep()

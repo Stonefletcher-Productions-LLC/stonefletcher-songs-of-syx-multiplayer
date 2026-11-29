@@ -190,6 +190,12 @@ public final class PatchTable {
         t.redirects.add(new CallRedirect("settlement/room/military/supply/Gui*", null,
                 "settlement/room/military/supply/Cache", "deliverable", "(Linit/resources/RESOURCE;)I",
                 "syxmp/client/Determinism", "supplyDeliverableView", true));
+        // WPath.moving() is a getter that zeroes the army's movement remainder when it has no
+        // destination; the world-map army sprite, panel and list call it while drawing, so the
+        // drawing PC's armies lost movement the other PC kept (a cause SOSDET lists too).
+        for (String c : new String[] {"world/entity/army/WArmySprite", "view/world/ui/army/Army*", "view/world/ui/army/List*"})
+            t.redirects.add(new CallRedirect(c, null, "world/map/pathing/WPath", "moving",
+                    "(Lsnake2d/util/datatypes/RECTANGLEE;)Z", "syxmp/client/Determinism", "wpathMovingView"));
         // Lazily refreshed class-level boosters recompute on every call in MP
         // (Determinism.uncachedUpdateI): their refresh moment was per client.
         for (String c : new String[] {"settlement/room/main/RoomUpgrades*", "settlement/room/water/RoomIrrigated*",
