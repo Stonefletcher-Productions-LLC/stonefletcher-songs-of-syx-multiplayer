@@ -198,10 +198,11 @@ public final class PatchTable {
                 // BoostCompound (every research, city level, title and noble-office bonus) keeps
                 // "int ci = GAME.updateI(); if (ci != cacheI)": through a local, so TickGuardVisitor's
                 // field pattern misses it, and a panel showing such a bonus filled it on one PC.
-                "game/faction/player/BoostCompound*",
+                // (-Dsyxmp.test.noboostfix=1 leaves the two below out: A/B test of the fix)
+                "1".equals(System.getProperty("syxmp.test.noboostfix")) ? "-none-" : "game/faction/player/BoostCompound*",
                 // EquipRange.drawInter: "(updateI & ~3) != drawIntersI[d]", read by MarchPlan
                 // (ranged reload timing) and refreshed by the battle division card.
-                "settlement/stats/equip/EquipRange*"})
+                "1".equals(System.getProperty("syxmp.test.noboostfix")) ? "-none-" : "settlement/stats/equip/EquipRange*"})
             t.redirects.add(new CallRedirect(c, null, "game/GAME", "updateI", "()I",
                     "syxmp/client/Determinism", "uncachedUpdateI"));
         // Per-frame game.afterTick() (VIEW.java:193) runs from the lockstep
