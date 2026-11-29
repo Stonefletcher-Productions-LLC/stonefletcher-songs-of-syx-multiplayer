@@ -255,7 +255,7 @@ public final class AutoSync {
         ByteWriter packet = new ByteWriter(w.size() + 4);
         packet.writeByte(CommandType.SYNC_AUTO.ordinal());
         packet.writeBytes(w.toArray());
-        Multiplayer.session.connection.send(Packets.CLIENT_COMMAND, packet);
+        syxmp.client.ClientCommands.sendPacket(packet);
         MpLog.debug("auto-synced " + key + " on " + target);
         return true;
     }

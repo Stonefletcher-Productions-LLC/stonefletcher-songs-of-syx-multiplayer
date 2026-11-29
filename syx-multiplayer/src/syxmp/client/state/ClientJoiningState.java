@@ -46,7 +46,7 @@ public final class ClientJoiningState extends MpConnectionState {
                 ByteWriter w = new ByteWriter();
                 w.writeInt(VERSION.VERSION);
                 w.writeString(MpVersion.VERSION);
-                w.writeString(""); // mod list; filled in once mod enumeration is wired
+                w.writeString(syxmp.client.MpMods.list()); // the host refuses a different mod list
                 connection.send(Packets.CLIENT_JOIN_DATA, w);
             }
             case SERVER_JOIN_DATA -> {
@@ -59,8 +59,10 @@ public final class ClientJoiningState extends MpConnectionState {
                 MpLog.info("join data: game=" + gameName + " v" + gameVersion
                         + " mod " + modVersion + " ok=" + ok);
                 if (!ok) {
-                    syxmp.ui.MpStatus.fail("version mismatch: host runs game " + gameVersion
-                            + " / mod " + modVersion);
+                    String modsDiff = syxmp.client.MpMods.mismatch(mods, syxmp.client.MpMods.list());
+                    syxmp.ui.MpStatus.fail(modsDiff != null && gameVersion == game.VERSION.VERSION
+                            && syxmp.common.MpVersion.VERSION.equals(modVersion) ? modsDiff
+                            : "version mismatch: host runs game " + gameVersion + " / mod " + modVersion);
                     return true; // server will disconnect us with the reason
                 }
                 syxmp.ui.MpStatus.set("waiting for the host's world...");

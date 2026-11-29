@@ -57,7 +57,7 @@ public final class Sync {
         ByteWriter packet = new ByteWriter(w.size() + 8);
         packet.writeByte(CommandType.SYNC.ordinal());
         packet.writeBytes(w.toArray());
-        Multiplayer.session.connection.send(Packets.CLIENT_COMMAND, packet);
+        syxmp.client.ClientCommands.sendPacket(packet);
         MpLog.debug("synced " + handler);
         return true;
     }

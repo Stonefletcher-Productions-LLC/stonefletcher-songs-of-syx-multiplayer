@@ -26,7 +26,8 @@ public final class MultiplayerServer {
     /** Songs of Syx VERSION.VERSION of the hosting game; joiners must match. */
     public int gameVersion;
     /** Canonical mod list string of the hosting game; joiners must match. */
-    public String mods = "";
+    /** The host's enabled mods (MpMods.list), compared at join. */
+    public String mods = syxmp.client.MpMods.list();
     public final ActionQueue queue = new ActionQueue();
     public final PlayerManager playerManager = new PlayerManager(this);
     public final CommandHandler commands = new CommandHandler(this);
@@ -150,17 +151,24 @@ public final class MultiplayerServer {
         updateSpeedCap(now, playing);
         broadcastTimeControl();
 
-        // Pace the session at the slowest client's frame time (clamped).
+        // Pace the session in real time. A client runs up to MAX_TICKS_PER_FRAME Timer units per
+        // frame, so a PC rendering at 30 fps keeps up by running two units per frame: its frame
+        // rate must not slow game time for everyone (pacing by the slowest frame time ran the whole
+        // session at 40/60 speed when one PC drew 40 fps; single player has no such link). Only a
+        // PC too slow even for that (below ~10 fps) slows the clock; a PC that still falls behind
+        // is caught by the "behind" slowdown above.
         float standard = 1000f / TickRate.TIMER_HZ;
         float maxFrame = standard;
         for (ServerPlayer p : playing)
             maxFrame = Math.max(maxFrame, p.frameTimeMs);
-        msPerTimerUnit = Math.min(maxFrame, standard * 4f);
+        msPerTimerUnit = Math.min(Math.max(standard, maxFrame / CLIENT_UNITS_PER_FRAME), standard * 4f);
     }
 
     /** Wall time one Timer unit may spend simulating on the slowest PC (of 16.7 ms; the rest is rendering). */
     private static final double SIM_BUDGET_MS = Double.parseDouble(System.getProperty("syxmp.simbudget", "9"));
     private static final boolean SPEED_CAP_ON = !"0".equals(System.getProperty("syxmp.speedcap"));
+    /** Timer units a client may run in one frame (TickController.MAX_TICKS_PER_FRAME, minus headroom). */
+    private static final float CLIENT_UNITS_PER_FRAME = 5f;
     private long nextCapCheckMs;
     private final double[] recentWorst = new double[3];
     private int recentN;

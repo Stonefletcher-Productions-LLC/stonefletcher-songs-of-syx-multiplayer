@@ -121,8 +121,12 @@ public final class ClientPlayingState extends MpConnectionState {
     public static final class ChatLog {
         public static final java.util.ArrayDeque<String> lines = new java.util.ArrayDeque<>();
 
+        /** When the newest line arrived (the HUD shows it for a while, then only the status). */
+        public static volatile long lastAddedAt;
+
         public static synchronized void add(String from, String msg) {
             lines.add(from + ": " + msg);
+            lastAddedAt = System.currentTimeMillis();
             while (lines.size() > 100)
                 lines.poll();
         }

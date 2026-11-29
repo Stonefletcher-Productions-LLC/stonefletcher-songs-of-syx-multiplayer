@@ -61,6 +61,7 @@ public final class ClientLoadingState extends MpConnectionState {
                 TickController.onSimulatingDone = () -> {
                     connection.send(Packets.CLIENT_WORLD_READY);
                     MpLog.info("world ready");
+                    syxmp.client.ClientConnect.rejoinDone();
                     syxmp.ui.MpStatus.set("in game");
                 };
                 syxmp.ui.MpStatus.set("loading world...");

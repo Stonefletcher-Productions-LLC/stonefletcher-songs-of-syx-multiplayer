@@ -166,6 +166,41 @@ public final class MpTransformer implements ClassFileTransformer {
             if (!redirects.isEmpty() || !fieldRedirects.isEmpty())
                 mv = new RedirectingMethodVisitor(mv, redirects, fieldRedirects, this);
 
+            // Float fields that are saved with the game but only animate what this PC draws
+            // (PatchTable.VISUAL_FLOATS): inside the listed drawing method, reads and writes go
+            // through Determinism.visualFloatGet/Put (a per-PC value in multiplayer).
+            for (String[] vf : PatchTable.VISUAL_FLOATS)
+                if (vf[0].equals(className) && vf[1].equals(name)) {
+                    final String fOwner = vf[0], fName = vf[2];
+                    mv = new MethodVisitor(Opcodes.ASM9, mv) {
+                        @Override
+                        public void visitFieldInsn(int opcode, String owner, String fn, String fd) {
+                            if (owner.equals(fOwner) && fn.equals(fName) && fd.equals("F")) {
+                                if (opcode == Opcodes.GETFIELD) {
+                                    super.visitInsn(Opcodes.DUP);                       // obj, obj
+                                    super.visitFieldInsn(opcode, owner, fn, fd);        // obj, real
+                                    super.visitMethodInsn(Opcodes.INVOKESTATIC, "syxmp/client/Determinism",
+                                            "visualFloatGet", "(Ljava/lang/Object;F)F", false);
+                                    return;
+                                }
+                                if (opcode == Opcodes.PUTFIELD) {
+                                    super.visitInsn(Opcodes.DUP2);                      // obj, v, obj, v
+                                    super.visitLdcInsn(fName);
+                                    super.visitMethodInsn(Opcodes.INVOKESTATIC, "syxmp/client/Determinism",
+                                            "visualFloatPut", "(Ljava/lang/Object;FLjava/lang/String;)F", false); // obj, v, store
+                                    super.visitInsn(Opcodes.SWAP);
+                                    super.visitInsn(Opcodes.POP);                       // obj, store
+                                    super.visitFieldInsn(opcode, owner, fn, fd);
+                                    return;
+                                }
+                            }
+                            super.visitFieldInsn(opcode, owner, fn, fd);
+                        }
+                    };
+                    changed = true;
+                    changedBeyondClinit = true;
+                }
+
             // Tick-keyed lazy caches (TickGuardVisitor), unless this class has its own updateI redirect.
             boolean ownUpdateI = false;
             for (PatchTable.CallRedirect r : redirects)
