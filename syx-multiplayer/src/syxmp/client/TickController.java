@@ -63,8 +63,18 @@ public final class TickController {
      */
     /** Highest speed the session may run at (SPEED_CAP command; saved with the MP state). */
     public static double speedCap = Double.MAX_VALUE;
-    /** This PC's average wall time per simulation sub-step, reported to the server. */
+    /** This PC's average wall time per simulation sub-step, reported to the server (0 = not measured yet). */
     public static volatile float avgSubStepMs;
+    private static final int WARMUP_STEPS = 160, INIT_STEPS = 160;
+    private static int measuredSteps, initSteps;
+    private static double initMs;
+
+    /** Every (re)load: measure the speed again from scratch, after the warm-up. */
+    static void resetSubStepMeasure() {
+        avgSubStepMs = 0;
+        measuredSteps = initSteps = 0;
+        initMs = 0;
+    }
 
     private static final boolean PAUSED_STEP = "1".equals(System.getProperty("syxmp.pausedstep"));
     private static final boolean NO_MIRROR = "1".equals(System.getProperty("syxmp.nomirror"));
@@ -243,7 +253,19 @@ public final class TickController {
             }
             if (n > 0) { // (measurement only: never feeds back into the simulation locally)
                 float ms = (System.nanoTime() - t0) / 1_000_000f / n;
-                avgSubStepMs = avgSubStepMs == 0 ? ms : avgSubStepMs * 0.97f + ms * 0.03f;
+                // Warm-up: the first sub-steps after a load are many times slower (cold caches,
+                // JIT). Starting the average from them held the speed limit at 1x for minutes. Skip
+                // the first ones, start from the mean of the next batch, then smooth.
+                measuredSteps += n;
+                if (measuredSteps <= WARMUP_STEPS) {
+                    // not reported: avgSubStepMs stays 0, "not measured" for the server
+                } else if (initSteps < INIT_STEPS) {
+                    initMs += ms * n;
+                    initSteps += n;
+                    if (initSteps >= INIT_STEPS)
+                        avgSubStepMs = (float) (initMs / initSteps);
+                } else
+                    avgSubStepMs = avgSubStepMs * 0.97f + ms * 0.03f;
             }
         } else if (PAUSED_STEP) {
             runPausedStep();
@@ -333,6 +355,7 @@ public final class TickController {
 
     /** Deterministic RND state for game construction during a multiplayer load. */
     public static void seedForLoad() {
+        resetSubStepMeasure();
         MultiplayerSession session = Multiplayer.session;
         if (session == null)
             return;
