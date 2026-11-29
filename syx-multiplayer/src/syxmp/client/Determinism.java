@@ -167,6 +167,34 @@ public final class Determinism {
         }
     }
 
+    private static java.lang.reflect.Method mDeliverable, mDeliverableSecret;
+    private static java.lang.reflect.Field fLockedUntil;
+
+    /**
+     * Replaces settlement.room.military.supply.Cache.deliverable(res) in the depot's GUI: outside
+     * the simulation the same number, without the side effect (the quarter-day delivery lock).
+     */
+    public static int supplyDeliverableView(Object cache, init.resources.RESOURCE res) {
+        try {
+            if (mDeliverable == null) {
+                Class<?> c = cache.getClass();
+                mDeliverable = c.getDeclaredMethod("deliverable", init.resources.RESOURCE.class);
+                mDeliverableSecret = c.getDeclaredMethod("deliverableSecret", init.resources.RESOURCE.class);
+                fLockedUntil = c.getDeclaredField("lockedUntil");
+                mDeliverable.setAccessible(true);
+                mDeliverableSecret.setAccessible(true);
+                fLockedUntil.setAccessible(true);
+            }
+            if (!Multiplayer.active() || Multiplayer.ticking || Multiplayer.executingCmds)
+                return (Integer) mDeliverable.invoke(cache, res);
+            if (((double[]) fLockedUntil.get(cache))[res.index()] > game.time.TIME.currentSecond())
+                return 0;
+            return Math.max(0, (Integer) mDeliverableSecret.invoke(cache, res));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return 0; // a tooltip value: never let it throw into the GUI
+        }
+    }
+
     /** Stands in for VIEW.RI() inside the simulation packages (see TickGuardVisitor). */
     public static int renderI() {
         if (Multiplayer.active() && !Multiplayer.reloading && TickController.inLockstep()

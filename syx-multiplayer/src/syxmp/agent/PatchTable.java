@@ -184,11 +184,24 @@ public final class PatchTable {
         // simulation always uses the full value.
         t.redirects.add(new CallRedirect("settlement/tilemap/terrain/TWater", "update",
                 "init/settings/S$Setting", "get", "()I", "syxmp/client/Determinism", "simSettingOn"));
+        // Military supply depot tooltip (supply/Gui.java:255,468): Cache.deliverable() is not a
+        // getter - with nothing needed it locks deliveries for a quarter day (a saved field). A
+        // hover on one PC locked that PC's deliveries only. The tooltip gets a read-only value.
+        t.redirects.add(new CallRedirect("settlement/room/military/supply/Gui*", null,
+                "settlement/room/military/supply/Cache", "deliverable", "(Linit/resources/RESOURCE;)I",
+                "syxmp/client/Determinism", "supplyDeliverableView", true));
         // Lazily refreshed class-level boosters recompute on every call in MP
         // (Determinism.uncachedUpdateI): their refresh moment was per client.
         for (String c : new String[] {"settlement/room/main/RoomUpgrades*", "settlement/room/water/RoomIrrigated*",
                 "settlement/room/water/ROOM_WATER*", "settlement/room/law/police/ROOM_POLICE*",
-                "settlement/stats/muls/StatsMultipliers*"})
+                "settlement/stats/muls/StatsMultipliers*",
+                // BoostCompound (every research, city level, title and noble-office bonus) keeps
+                // "int ci = GAME.updateI(); if (ci != cacheI)": through a local, so TickGuardVisitor's
+                // field pattern misses it, and a panel showing such a bonus filled it on one PC.
+                "game/faction/player/BoostCompound*",
+                // EquipRange.drawInter: "(updateI & ~3) != drawIntersI[d]", read by MarchPlan
+                // (ranged reload timing) and refreshed by the battle division card.
+                "settlement/stats/equip/EquipRange*"})
             t.redirects.add(new CallRedirect(c, null, "game/GAME", "updateI", "()I",
                     "syxmp/client/Determinism", "uncachedUpdateI"));
         // Per-frame game.afterTick() (VIEW.java:193) runs from the lockstep
