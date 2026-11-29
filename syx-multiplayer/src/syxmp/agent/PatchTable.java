@@ -190,6 +190,10 @@ public final class PatchTable {
         t.redirects.add(new CallRedirect("settlement/room/military/supply/Gui*", null,
                 "settlement/room/military/supply/Cache", "deliverable", "(Linit/resources/RESOURCE;)I",
                 "syxmp/client/Determinism", "supplyDeliverableView", true));
+        // Heads on display spikes bleed while they are DRAWN (SpriteHead.java:52: a gore thing created
+        // on the drawing PC only). Skipped outside the simulation in multiplayer (SOSDET found it too).
+        t.redirects.add(new CallRedirect("init/sprite/imps/SpriteHead", null, "settlement/thing/ThingsGore", "bleed",
+                "(IIDDLsnake2d/util/color/COLOR;)V", "syxmp/client/Determinism", "goreBleedView"));
         // WPath.moving() is a getter that zeroes the army's movement remainder when it has no
         // destination; the world-map army sprite, panel and list call it while drawing, so the
         // drawing PC's armies lost movement the other PC kept (a cause SOSDET lists too).

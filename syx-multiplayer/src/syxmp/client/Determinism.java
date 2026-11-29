@@ -195,6 +195,14 @@ public final class Determinism {
         }
     }
 
+    /** ThingsGore.bleed from drawing a spiked head: only the simulation may create gore in multiplayer. */
+    public static void goreBleedView(settlement.thing.ThingsGore g, int x, int y, double dx, double dy,
+            snake2d.util.color.COLOR c) {
+        if (Multiplayer.active() && !Multiplayer.ticking && !Multiplayer.executingCmds)
+            return;
+        g.bleed(x, y, dx, dy, c);
+    }
+
     private static java.lang.reflect.Field fDestX, fDestY;
 
     /** WPath.moving(e) for drawing and panels: the same answer, without zeroing the movement remainder. */

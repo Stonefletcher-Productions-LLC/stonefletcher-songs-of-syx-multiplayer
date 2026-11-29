@@ -71,6 +71,12 @@ public final class StateSettle {
             for (init.race.Race r : init.race.RACES.all())
                 GAME.events().riot.shouldEmigrate(r);
             armies();
+            // MAINTENANCE.isser.is(tx, ty) clears a stale saved bit when read (the terrain hover reads
+            // it): normalise every tile before hashing (~0.6 M cheap reads).
+            snake2d.util.map.MAP_BOOLEAN isser = settlement.main.SETT.MAINTENANCE().isser;
+            for (int ty = 0; ty < settlement.main.SETT.THEIGHT; ty++)
+                for (int tx = 0; tx < settlement.main.SETT.TWIDTH; tx++)
+                    isser.is(tx, ty);
             // RDOwner.prevOwner(reg) clears a stale previous owner when it is read (the diplomacy
             // deal screen reads it): normalise it on every PC before hashing.
             for (world.map.regions.Region r : world.WORLD.REGIONS().all())
