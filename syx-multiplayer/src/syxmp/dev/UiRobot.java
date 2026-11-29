@@ -222,33 +222,10 @@ public final class UiRobot {
                 MpLog.err("monkey: could not switch view", e);
             }
         }
-        // -Dsyxmp.monkey.panel=citizens: keep the citizens (standing) panel open in the city view and
-        // mostly hover inside it (its rows and their tooltips read research / title / noble bonuses):
-        // the live session desynced with that panel open on both PCs.
-        String panelPin = System.getProperty("syxmp.monkey.panel");
-        snake2d.util.datatypes.RECTANGLE panelBody = null;
-        if ("citizens".equals(panelPin)) {
-            try {
-                view.sett.SettView sv = view.main.VIEW.s();
-                if (!sv.isActive())
-                    sv.activate();
-                if (!sv.panels.added(sv.ui.standing))
-                    sv.panels.add(sv.ui.standing, true);
-                panelBody = sv.ui.standing.section().body();
-            } catch (RuntimeException e) {
-                MpLog.err("monkey: could not open the citizens panel", e);
-            }
-        }
         int w = CORE.getGraphics().nativeWidth, h = CORE.getGraphics().nativeHeight;
         int x = rnd.nextInt(w), y = rnd.nextInt(h);
-        if (panelBody != null && rnd.nextInt(100) < 85) {
-            x = panelBody.x1() + rnd.nextInt(Math.max(1, panelBody.width()));
-            y = panelBody.y1() + rnd.nextInt(Math.max(1, panelBody.height()));
-        }
         move(x, y);
         int roll = rnd.nextInt(100);
-        if (panelBody != null && roll < 65)
-            roll = 70; // mostly hover in the panel (tooltips); clicks would close it or change the race filter
         String where = view.main.VIEW.current() == null ? "?" : view.main.VIEW.current().getClass().getSimpleName();
         if (roll < 55) {
             click(MButt.LEFT, false);

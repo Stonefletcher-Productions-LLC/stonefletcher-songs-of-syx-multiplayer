@@ -58,11 +58,7 @@ public final class MpHud {
                 sb.append(" (limited to ").append((int) TickController.speedCap).append("x by the slowest PC)");
             sb.append(" | players ").append(Math.max(1, session.players.size()));
             synchronized (ClientPlayingState.ChatLog.class) {
-                // The newest chat / system line, for 15 s ("X left the game" stayed up for good when the
-                // player rejoined: the matching "joined" line is not always produced). The panel keeps
-                // the full history.
-                String last = System.currentTimeMillis() - ClientPlayingState.ChatLog.lastAddedAt < 15000
-                        ? ClientPlayingState.ChatLog.lines.peekLast() : null;
+                String last = ClientPlayingState.ChatLog.lines.peekLast();
                 if (last != null) {
                     if (last.length() > 70)
                         last = last.substring(0, 67) + "...";
