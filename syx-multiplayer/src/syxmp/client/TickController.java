@@ -112,6 +112,7 @@ public final class TickController {
             return;
         }
         syxmp.sync.RoomToolSync.invalidatePlacerCaches();
+        Determinism.enforceSessionSettings();
 
         // Session exists but we're still connecting/handshaking: the local
         // game keeps running vanilla until the world transfer starts.

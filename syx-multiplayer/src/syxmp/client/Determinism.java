@@ -136,6 +136,37 @@ public final class Determinism {
         return setting.get();
     }
 
+    private static boolean devForcedLogged, devForceBroken;
+
+    /**
+     * Once per frame in a session: the launcher's developer / debug options change game logic
+     * (AIManager.java:423 evaluates plan.shouldContinue only in developer mode; GAME.Notify pauses
+     * the vanilla speed in developer+debug), so one player with them on runs a different
+     * simulation. They are switched off for the session (the S fields are final instance fields,
+     * settable by reflection).
+     */
+    public static void enforceSessionSettings() {
+        if (devForceBroken || !Multiplayer.active())
+            return;
+        init.settings.S st = init.settings.S.get();
+        if (st == null || !st.developer && !st.debug)
+            return;
+        try {
+            for (String f : new String[] {"developer", "debug"}) {
+                java.lang.reflect.Field fl = init.settings.S.class.getDeclaredField(f);
+                fl.setAccessible(true);
+                fl.setBoolean(st, false);
+            }
+            if (!devForcedLogged) {
+                devForcedLogged = true;
+                syxmp.util.MpLog.info("developer/debug mode switched off for the multiplayer session (they change game logic)");
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            devForceBroken = true;
+            syxmp.util.MpLog.err("could not switch off developer/debug mode; every player must turn it off in the launcher", e);
+        }
+    }
+
     /** Stands in for VIEW.RI() inside the simulation packages (see TickGuardVisitor). */
     public static int renderI() {
         if (Multiplayer.active() && !Multiplayer.reloading && TickController.inLockstep()

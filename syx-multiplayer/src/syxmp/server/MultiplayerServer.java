@@ -26,7 +26,8 @@ public final class MultiplayerServer {
     /** Songs of Syx VERSION.VERSION of the hosting game; joiners must match. */
     public int gameVersion;
     /** Canonical mod list string of the hosting game; joiners must match. */
-    public String mods = "";
+    /** The host's enabled mods (MpMods.list), compared at join. */
+    public String mods = syxmp.client.MpMods.list();
     public final ActionQueue queue = new ActionQueue();
     public final PlayerManager playerManager = new PlayerManager(this);
     public final CommandHandler commands = new CommandHandler(this);
