@@ -143,6 +143,16 @@ campaign test in [docs/CAMPAIGN-TEST.md](CAMPAIGN-TEST.md) is for.
   - *Room copy tool* placed the jobs inside the copied area (roads, planned constructions) on
     the copying PC only: it calls each job's placer directly, outside any tool. Now a synced
     tool command (desyncs followed both room copies in the live session).
+  - *Animation timers moved by drawing.* The zoomed-out renderer wraps `Humanoid.spriteTimer`
+    while the step ends an action when that timer passes the animation's length: a zoomed-out PC
+    ran citizens' actions to different steps (the likely cause of the session's unexplained
+    `SETT/ENTETIES` desyncs). Animals and corpses (`flyTimer`) advance saved timers only while
+    drawn. Drawing now works on per-PC values.
+  - *Rejoin after a desync* could lock the joiner out: its clicks went out on the new connection
+    before the handshake and the host closed it each time. Commands now wait for a joined
+    connection, the game freezes while rejoining, and a failed rejoin is retried.
+  - From SOSDET's desync catalogue (FighterX2500): army move remainder zeroed by drawing, spiked
+    heads bleeding while drawn, previous region owner and maintenance bits cleared by getters.
   - *Supply depot tooltip* locked deliveries for a quarter day on the hovering PC
     (`Cache.deliverable` writes a saved lock); the tooltip now reads without writing.
   - *Session clock* no longer runs at the slowest PC's frame rate (40 fps meant 2/3 speed).

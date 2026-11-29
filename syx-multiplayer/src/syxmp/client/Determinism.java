@@ -203,6 +203,112 @@ public final class Determinism {
         g.bleed(x, y, dx, dy, c);
     }
 
+    private static final java.util.WeakHashMap<Object, Float> visualFloats = new java.util.WeakHashMap<>();
+    private static final java.util.Map<String, java.lang.reflect.Field> visualFields = new java.util.HashMap<>();
+
+    /** A read of a visual float field while drawing (PatchTable.VISUAL_FLOATS): this PC's own value in multiplayer. */
+    public static float visualFloatGet(Object o, float real) {
+        if (!drawingOutsideSim())
+            return real;
+        Float v = visualFloats.get(o);
+        return v == null ? real : v;
+    }
+
+    /** A write of a visual float field while drawing: kept per PC; returns what the saved field keeps. */
+    public static float visualFloatPut(Object o, float v, String field) {
+        if (!drawingOutsideSim())
+            return v;
+        visualFloats.put(o, v);
+        try {
+            String key = o.getClass().getName() + "." + field;
+            java.lang.reflect.Field f = visualFields.get(key);
+            if (f == null) {
+                f = o.getClass().getDeclaredField(field);
+                f.setAccessible(true);
+                visualFields.put(key, f);
+            }
+            return f.getFloat(o);
+        } catch (ReflectiveOperationException e) {
+            return v;
+        }
+    }
+
+    private static boolean drawingOutsideSim() {
+        return Multiplayer.active() && !Multiplayer.ticking && !Multiplayer.executingCmds;
+    }
+
+    /** HSprite.renderSimple from Humanoid.renderSimple: the saved animation timer is the simulation's, drawing leaves it. */
+    public static void hspriteRenderSimple(settlement.entity.humanoid.spirte.HSprite sp, settlement.entity.humanoid.Humanoid a,
+            settlement.entity.humanoid.ai.main.AIManager d, snake2d.Renderer r, util.rendering.ShadowBatch s, float ds, int x, int y) {
+        if (!drawingOutsideSim()) {
+            sp.renderSimple(a, d, r, s, ds, x, y);
+            return;
+        }
+        float t = a.spriteTimer;
+        try {
+            sp.renderSimple(a, d, r, s, ds, x, y);
+        } finally {
+            a.spriteTimer = t;
+        }
+    }
+
+    /** HSprite.render from Humanoid.render: the same guard for the detailed renderer. */
+    public static void hspriteRender(settlement.entity.humanoid.spirte.HSprite sp, settlement.entity.humanoid.Humanoid a,
+            settlement.entity.humanoid.ai.main.AIManager d, snake2d.Renderer r, util.rendering.ShadowBatch s, float ds, int x, int y) {
+        if (!drawingOutsideSim()) {
+            sp.render(a, d, r, s, ds, x, y);
+            return;
+        }
+        float t = a.spriteTimer;
+        try {
+            sp.render(a, d, r, s, ds, x, y);
+        } finally {
+            a.spriteTimer = t;
+        }
+    }
+
+    private static java.lang.reflect.Field fAnimalTimer;
+    private static java.lang.reflect.Method mAnimalSpriteRender;
+    /** Each animal's animation timer as THIS PC draws it (animals animate only while drawn). */
+    private static final java.util.WeakHashMap<Object, Float> animalVisualTimer = new java.util.WeakHashMap<>();
+
+    /**
+     * Sprite.render from Animal.render. Vanilla advances the animal's SAVED spriteTimer while drawing; in
+     * multiplayer the drawing uses a per-PC timer and the saved one is put back.
+     */
+    public static void animalSpriteRender(Object sprite, settlement.entity.animal.Animal a, boolean b, snake2d.Renderer r,
+            util.rendering.ShadowBatch s, float ds, int x, int y) {
+        try {
+            if (mAnimalSpriteRender == null) {
+                mAnimalSpriteRender = Class.forName("settlement.entity.animal.Sprite").getDeclaredMethod("render",
+                        settlement.entity.animal.Animal.class, boolean.class, snake2d.Renderer.class,
+                        util.rendering.ShadowBatch.class, float.class, int.class, int.class);
+                mAnimalSpriteRender.setAccessible(true);
+                fAnimalTimer = settlement.entity.animal.Animal.class.getDeclaredField("spriteTimer");
+                fAnimalTimer.setAccessible(true);
+            }
+            if (!drawingOutsideSim()) {
+                mAnimalSpriteRender.invoke(sprite, a, b, r, s, ds, x, y);
+                return;
+            }
+            float saved = fAnimalTimer.getFloat(a);
+            Float visual = animalVisualTimer.get(a);
+            fAnimalTimer.setFloat(a, visual == null ? saved : visual);
+            try {
+                mAnimalSpriteRender.invoke(sprite, a, b, r, s, ds, x, y);
+            } finally {
+                animalVisualTimer.put(a, fAnimalTimer.getFloat(a));
+                fAnimalTimer.setFloat(a, saved);
+            }
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException re)
+                throw re;
+            throw new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("animal sprite render", e);
+        }
+    }
+
     private static java.lang.reflect.Field fDestX, fDestY;
 
     /** WPath.moving(e) for drawing and panels: the same answer, without zeroing the movement remainder. */

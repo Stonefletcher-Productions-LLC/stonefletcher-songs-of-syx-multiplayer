@@ -194,6 +194,21 @@ public final class PatchTable {
         // on the drawing PC only). Skipped outside the simulation in multiplayer (SOSDET found it too).
         t.redirects.add(new CallRedirect("init/sprite/imps/SpriteHead", null, "settlement/thing/ThingsGore", "bleed",
                 "(IIDDLsnake2d/util/color/COLOR;)V", "syxmp/client/Determinism", "goreBleedView"));
+        // Drawing must not move a citizen's or animal's saved animation timer. The zoomed-out renderer
+        // wraps Humanoid.spriteTimer (HSprite.renderSimple: spriteTimer %= torsos.length) while the
+        // simulation ends the action when spriteTimer >= torsos.length (isDone): on a zoomed-out PC
+        // actions never "finished" at the same step. Animals advance theirs only while drawn.
+        // (Write watch + click-monkey seed 909: SETT/ENTETIES with no command; live session too.)
+        String hs = "settlement/entity/humanoid/spirte/HSprite";
+        String hsDesc = "(Lsettlement/entity/humanoid/Humanoid;Lsettlement/entity/humanoid/ai/main/AIManager;"
+                + "Lsnake2d/Renderer;Lutil/rendering/ShadowBatch;FII)V";
+        t.redirects.add(new CallRedirect("settlement/entity/humanoid/Humanoid", null, hs, "renderSimple", hsDesc,
+                "syxmp/client/Determinism", "hspriteRenderSimple"));
+        t.redirects.add(new CallRedirect("settlement/entity/humanoid/Humanoid", null, hs, "render", hsDesc,
+                "syxmp/client/Determinism", "hspriteRender"));
+        t.redirects.add(new CallRedirect("settlement/entity/animal/Animal", null, "settlement/entity/animal/Sprite", "render",
+                "(Lsettlement/entity/animal/Animal;ZLsnake2d/Renderer;Lutil/rendering/ShadowBatch;FII)V",
+                "syxmp/client/Determinism", "animalSpriteRender", true));
         // WPath.moving() is a getter that zeroes the army's movement remainder when it has no
         // destination; the world-map army sprite, panel and list call it while drawing, so the
         // drawing PC's armies lost movement the other PC kept (a cause SOSDET lists too).
@@ -651,6 +666,15 @@ public final class PatchTable {
         {"rFloat0", "(D)F"}, {"oneIn", "(I)Z"}, {"oneIn", "(D)Z"}, {"oneInD", "(D)Z"},
         {"rShort", "(I)S"}, {"rShort", "()S"}, {"rLong", "()J"}, {"rExpo", "()F"},
         {"rSign", "()D"},
+    };
+
+    /**
+     * {class, drawing method, float field}: saved fields that only time what this PC draws. A corpse's
+     * flyTimer (flies buzzing sound) advances while the corpse is on screen (ThingsCorpses.java:420):
+     * SETT/THINGS differed between PCs looking at different places (click-monkey seed 909).
+     */
+    public static final String[][] VISUAL_FLOATS = {
+        {"settlement/thing/ThingsCorpses$Corpse", "render", "flyTimer"},
     };
 
     static final String VISUAL_RND_OWNER = "syxmp/client/VisualRnd";
