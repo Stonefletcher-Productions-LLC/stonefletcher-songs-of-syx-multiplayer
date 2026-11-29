@@ -140,6 +140,9 @@ campaign test in [docs/CAMPAIGN-TEST.md](CAMPAIGN-TEST.md) is for.
     misses; the citizens (standing) panel, open on both PCs before two of the desyncs, fills it
     on that PC between steps. It recomputes on every call in multiplayer. The same for the battle
     reload cache `EquipRange.drawInter`.
+  - *Room copy tool* placed the jobs inside the copied area (roads, planned constructions) on
+    the copying PC only: it calls each job's placer directly, outside any tool. Now a synced
+    tool command (desyncs followed both room copies in the live session).
   - *Supply depot tooltip* locked deliveries for a quarter day on the hovering PC
     (`Cache.deliverable` writes a saved lock); the tooltip now reads without writing.
   - *Session clock* no longer runs at the slowest PC's frame rate (40 fps meant 2/3 speed).
