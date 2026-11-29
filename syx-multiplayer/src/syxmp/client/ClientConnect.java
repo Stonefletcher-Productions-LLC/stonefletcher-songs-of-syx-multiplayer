@@ -92,12 +92,6 @@ public final class ClientConnect {
             Multiplayer.session = null;
             syxmp.ui.MpStatus.fail("disconnected: " + reason + (info != null ? " (" + info + ")" : ""));
             syxmp.steam.SteamMp.sessionEnded();
-            if (rejoining) {
-                if (rejoinAttempts >= MAX_REJOIN_ATTEMPTS)
-                    rejoinFailed(reason + (info != null ? " " + info : ""));
-                else
-                    retryAtMs = System.currentTimeMillis() + 3000L * rejoinAttempts;
-            }
         }
     }
 
@@ -110,67 +104,18 @@ public final class ClientConnect {
         MultiplayerSession old = Multiplayer.session;
         if (old == null || old.isHost)
             return;
-        rjUser = old.username;
-        rjAddr = old.joinAddress;
-        rjPort = old.joinPort;
-        rjLobby = old.joinLobby;
-        rjPw = old.joinPassword;
-        rejoining = true;
-        rejoinAttempts = 0;
+        String user = old.username;
+        String addr = old.joinAddress;
+        int port = old.joinPort;
+        long lobby = old.joinLobby;
+        String pw = old.joinPassword;
         disconnect(why);
+        syxmp.ui.MpStatus.set("resyncing...");
         MpLog.info("resync: rejoining after " + why);
-        rejoinNow();
-    }
-
-    // ---- rejoin (resync) state ------------------------------------------------------------------
-    // While rejoining, the old game must not run on: it is replaced by the host's world, and every
-    // click in it went nowhere (see ClientCommands.sendPacket). The game is frozen until the world
-    // arrives (TickController), and a failed attempt is retried (a Steam P2P connect can time out).
-
-    /** A desync rejoin is in progress (the game is frozen until the host's world is loaded). */
-    public static volatile boolean rejoining;
-    private static int rejoinAttempts;
-    private static long retryAtMs;
-    private static String rjUser, rjAddr, rjPw;
-    private static int rjPort;
-    private static long rjLobby;
-    private static final int MAX_REJOIN_ATTEMPTS = 5;
-
-    private static void rejoinNow() {
-        rejoinAttempts++;
-        retryAtMs = 0;
-        syxmp.ui.MpStatus.set("rejoining the host" + (rejoinAttempts > 1 ? " (attempt " + rejoinAttempts + ")" : "") + "...");
-        if (rjLobby != 0)
-            syxmp.steam.SteamMp.joinLobby(rjLobby, rjUser, rjPw);
-        else if (rjAddr != null)
-            connect(rjAddr, rjPort, rjUser, rjPw);
-        else
-            rejoinFailed("no host address");
-    }
-
-    /** The host's world is loaded: the rejoin is over. */
-    public static void rejoinDone() {
-        if (rejoining)
-            MpLog.info("rejoin complete");
-        rejoining = false;
-        rejoinAttempts = 0;
-        retryAtMs = 0;
-    }
-
-    private static void rejoinFailed(String why) {
-        rejoining = false;
-        MpLog.err("could not rejoin the host: " + why);
-        syxmp.ui.MpStatus.fail("could not rejoin the host (" + why + "): join again from the multiplayer menu");
-    }
-
-    /** Every frame (TickController): retry a failed rejoin; keep the status visible. */
-    public static void frame() {
-        if (!rejoining)
-            return;
-        if (retryAtMs != 0 && System.currentTimeMillis() >= retryAtMs && Multiplayer.session == null)
-            rejoinNow();
-        else if (System.currentTimeMillis() - syxmp.ui.MpStatus.changedAt > 10000)
-            syxmp.ui.MpStatus.set("rejoining the host...");
+        if (lobby != 0)
+            syxmp.steam.SteamMp.joinLobby(lobby, user, pw);
+        else if (addr != null)
+            connect(addr, port, user, pw);
     }
 
     /** Leave the current session (client or host). Safe to call when not connected. */

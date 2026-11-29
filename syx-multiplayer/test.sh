@@ -19,11 +19,7 @@ mkdir -p "$TEST_CLASSES"
 
 # SteamAppId lets SteamAPI.init() connect when a Steam client is running (the
 # Steam natives test then also exercises the callback pump); harmless otherwise.
-# The tests log through MpLog to <data>/logs/syxmp.log: point them at the joiner test home, not
-# the player's data folder (a live session's log got the tests' "tester" joins interleaved).
-TEST_APPDATA="$(cd "$ROOT/.." && pwd)/.mp-test-home"
-command -v cygpath >/dev/null && TEST_APPDATA="$(cygpath -w "$TEST_APPDATA")"
-APPDATA="$TEST_APPDATA" SteamAppId=1162750 "$SYX_JDK/bin/java" \
+SteamAppId=1162750 "$SYX_JDK/bin/java" \
     -cp "$TEST_CLASSES:$CLASSES:$SYX_GAME_JAR" \
     HeadlessTest
 

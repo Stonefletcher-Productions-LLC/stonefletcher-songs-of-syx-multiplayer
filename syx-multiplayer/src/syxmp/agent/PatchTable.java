@@ -184,50 +184,11 @@ public final class PatchTable {
         // simulation always uses the full value.
         t.redirects.add(new CallRedirect("settlement/tilemap/terrain/TWater", "update",
                 "init/settings/S$Setting", "get", "()I", "syxmp/client/Determinism", "simSettingOn"));
-        // Military supply depot tooltip (supply/Gui.java:255,468): Cache.deliverable() is not a
-        // getter - with nothing needed it locks deliveries for a quarter day (a saved field). A
-        // hover on one PC locked that PC's deliveries only. The tooltip gets a read-only value.
-        t.redirects.add(new CallRedirect("settlement/room/military/supply/Gui*", null,
-                "settlement/room/military/supply/Cache", "deliverable", "(Linit/resources/RESOURCE;)I",
-                "syxmp/client/Determinism", "supplyDeliverableView", true));
-        // Heads on display spikes bleed while they are DRAWN (SpriteHead.java:52: a gore thing created
-        // on the drawing PC only). Skipped outside the simulation in multiplayer (SOSDET found it too).
-        t.redirects.add(new CallRedirect("init/sprite/imps/SpriteHead", null, "settlement/thing/ThingsGore", "bleed",
-                "(IIDDLsnake2d/util/color/COLOR;)V", "syxmp/client/Determinism", "goreBleedView"));
-        // Drawing must not move a citizen's or animal's saved animation timer. The zoomed-out renderer
-        // wraps Humanoid.spriteTimer (HSprite.renderSimple: spriteTimer %= torsos.length) while the
-        // simulation ends the action when spriteTimer >= torsos.length (isDone): on a zoomed-out PC
-        // actions never "finished" at the same step. Animals advance theirs only while drawn.
-        // (Write watch + click-monkey seed 909: SETT/ENTETIES with no command; live session too.)
-        String hs = "settlement/entity/humanoid/spirte/HSprite";
-        String hsDesc = "(Lsettlement/entity/humanoid/Humanoid;Lsettlement/entity/humanoid/ai/main/AIManager;"
-                + "Lsnake2d/Renderer;Lutil/rendering/ShadowBatch;FII)V";
-        t.redirects.add(new CallRedirect("settlement/entity/humanoid/Humanoid", null, hs, "renderSimple", hsDesc,
-                "syxmp/client/Determinism", "hspriteRenderSimple"));
-        t.redirects.add(new CallRedirect("settlement/entity/humanoid/Humanoid", null, hs, "render", hsDesc,
-                "syxmp/client/Determinism", "hspriteRender"));
-        t.redirects.add(new CallRedirect("settlement/entity/animal/Animal", null, "settlement/entity/animal/Sprite", "render",
-                "(Lsettlement/entity/animal/Animal;ZLsnake2d/Renderer;Lutil/rendering/ShadowBatch;FII)V",
-                "syxmp/client/Determinism", "animalSpriteRender", true));
-        // WPath.moving() is a getter that zeroes the army's movement remainder when it has no
-        // destination; the world-map army sprite, panel and list call it while drawing, so the
-        // drawing PC's armies lost movement the other PC kept (a cause SOSDET lists too).
-        for (String c : new String[] {"world/entity/army/WArmySprite", "view/world/ui/army/Army*", "view/world/ui/army/List*"})
-            t.redirects.add(new CallRedirect(c, null, "world/map/pathing/WPath", "moving",
-                    "(Lsnake2d/util/datatypes/RECTANGLEE;)Z", "syxmp/client/Determinism", "wpathMovingView"));
         // Lazily refreshed class-level boosters recompute on every call in MP
         // (Determinism.uncachedUpdateI): their refresh moment was per client.
         for (String c : new String[] {"settlement/room/main/RoomUpgrades*", "settlement/room/water/RoomIrrigated*",
                 "settlement/room/water/ROOM_WATER*", "settlement/room/law/police/ROOM_POLICE*",
-                "settlement/stats/muls/StatsMultipliers*",
-                // BoostCompound (every research, city level, title and noble-office bonus) keeps
-                // "int ci = GAME.updateI(); if (ci != cacheI)": through a local, so TickGuardVisitor's
-                // field pattern misses it, and a panel showing such a bonus filled it on one PC.
-                // (-Dsyxmp.test.noboostfix=1 leaves the two below out: A/B test of the fix)
-                "1".equals(System.getProperty("syxmp.test.noboostfix")) ? "-none-" : "game/faction/player/BoostCompound*",
-                // EquipRange.drawInter: "(updateI & ~3) != drawIntersI[d]", read by MarchPlan
-                // (ranged reload timing) and refreshed by the battle division card.
-                "1".equals(System.getProperty("syxmp.test.noboostfix")) ? "-none-" : "settlement/stats/equip/EquipRange*"})
+                "settlement/stats/muls/StatsMultipliers*"})
             t.redirects.add(new CallRedirect(c, null, "game/GAME", "updateI", "()I",
                     "syxmp/client/Determinism", "uncachedUpdateI"));
         // Per-frame game.afterTick() (VIEW.java:193) runs from the lockstep
@@ -387,11 +348,6 @@ public final class PatchTable {
                 "view/tool/PlacableSimpleTile", "place", "(II)V", "syxmp/sync/ToolSync", "placeSimpleTile"));
         t.redirects.add(new CallRedirect("view/tool/PlacableFixedTool", null,
                 "view/tool/PlacableFixed", "place", "(IIII)V", "syxmp/sync/ToolSync", "placeFixed"));
-        // Room copy tool: the jobs inside the copied area are placed by calling job.placer().place
-        // directly (Second.java), outside any tool: a JOB_TILE command (ToolSync.copyJobPlace).
-        t.redirects.add(new CallRedirect("view/sett/ui/room/copy/Second", "place",
-                "view/tool/PlacableMulti", "place", "(IILsnake2d/util/datatypes/AREA;Lview/tool/PLACER_TYPE;)V",
-                "syxmp/sync/ToolSync", "copyJobPlace"));
         // UIRoomPlacer's single-item area placable (pools, canals) places through the shared item placer
         // tile by tile (UIRoomPlacer.java:210): the same FIXED command as the fixed tool.
         t.redirects.add(new CallRedirect("view/sett/ui/room/construction/UIRoomPlacer*", null,
@@ -666,15 +622,6 @@ public final class PatchTable {
         {"rFloat0", "(D)F"}, {"oneIn", "(I)Z"}, {"oneIn", "(D)Z"}, {"oneInD", "(D)Z"},
         {"rShort", "(I)S"}, {"rShort", "()S"}, {"rLong", "()J"}, {"rExpo", "()F"},
         {"rSign", "()D"},
-    };
-
-    /**
-     * {class, drawing method, float field}: saved fields that only time what this PC draws. A corpse's
-     * flyTimer (flies buzzing sound) advances while the corpse is on screen (ThingsCorpses.java:420):
-     * SETT/THINGS differed between PCs looking at different places (click-monkey seed 909).
-     */
-    public static final String[][] VISUAL_FLOATS = {
-        {"settlement/thing/ThingsCorpses$Corpse", "render", "flyTimer"},
     };
 
     static final String VISUAL_RND_OWNER = "syxmp/client/VisualRnd";

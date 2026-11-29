@@ -76,10 +76,7 @@ public final class ServerJoiningState extends MpConnectionState {
                 int gameVersion = data.readInt();
                 String modVersion = data.readString(64);
                 String mods = data.readString(1 << 16);
-                String modsDiff = syxmp.client.MpMods.mismatch(server.mods, mods);
-                if (modsDiff != null)
-                    MpLog.err("join refused: " + modsDiff.replace("you have", connection.username + " has"));
-                boolean ok = gameVersion == server.gameVersion && MpVersion.VERSION.equals(modVersion) && modsDiff == null;
+                boolean ok = gameVersion == server.gameVersion && MpVersion.VERSION.equals(modVersion);
                 ByteWriter w = new ByteWriter();
                 w.writeString(server.settings.gameName);
                 w.writeInt(player.id);

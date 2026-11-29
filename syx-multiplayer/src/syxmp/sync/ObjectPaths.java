@@ -78,16 +78,7 @@ public final class ObjectPaths {
 
     public static synchronized void invalidate() {
         paths.clear();
-        unreachable.clear();
     }
-
-    /**
-     * Objects a rebuild did not find (UI-local value holders: the citizen panel resets its hover
-     * index through INT.IntImp.set every frame). Without this every such call rebuilt the whole
-     * index (~280k objects, 100-360 ms) every 2 s while the panel was open: a hitch on that PC.
-     * Cleared with the index; bounded.
-     */
-    private static final IdentityHashMap<Object, Boolean> unreachable = new IdentityHashMap<>();
 
     /** @return the path of {@code o}, or null if it is not reachable. */
     public static synchronized String pathOf(Object o) {
@@ -97,14 +88,9 @@ public final class ObjectPaths {
         if (anchor != null)
             return anchor;
         String p = paths.get(o);
-        if (p == null && !unreachable.containsKey(o) && System.currentTimeMillis() - lastBuildMs > 2000) {
+        if (p == null && System.currentTimeMillis() - lastBuildMs > 2000) {
             build();
             p = paths.get(o);
-            if (p == null) {
-                if (unreachable.size() > 4096)
-                    unreachable.clear();
-                unreachable.put(o, Boolean.TRUE);
-            }
         }
         return p;
     }
@@ -172,7 +158,6 @@ public final class ObjectPaths {
         long start = System.currentTimeMillis();
         lastBuildMs = start;
         paths.clear();
-        unreachable.clear(); // (a fresh scan: anything may have become reachable)
         ArrayDeque<Object[]> queue = new ArrayDeque<>();
         for (String rootName : ROOTS) {
             Class<?> root;

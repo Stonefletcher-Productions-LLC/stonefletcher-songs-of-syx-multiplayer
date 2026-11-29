@@ -33,27 +33,7 @@ import view.tool.PlacableSingle;
  */
 public final class ToolSync {
 
-    private static final int MULTI = 0, SIMPLE = 1, SIMPLE_TILE = 2, FIXED = 3, FIRST = 4, EXPANDED = 5,
-            JOB_TILE = 6;
-
-    /**
-     * The room copy tool (view.sett.ui.room.copy.Second.place, UI-local) copies the jobs inside the
-     * copied area (roads, planned constructions) by calling each job's placer directly,
-     * job.placer().place(tx, ty, null, null): not through a tool, so nothing was synced and those
-     * jobs existed on the copying PC only (live session: desync shortly after each room copy).
-     * Redirected here: a JOB_TILE command; every client re-runs the copy tool's own check.
-     */
-    public static void copyJobPlace(PlacableMulti p, int tx, int ty, AREA area, PLACER_TYPE type) {
-        if (!trySend(JOB_TILE, p, tx, ty, 0, 0))
-            p.place(tx, ty, area, type);
-    }
-
-    /** Second.place's condition: a road where JobBuildRoad allows it, anything else where its placer does. */
-    private static boolean copyJobAllowed(PlacableMulti p, int tx, int ty) {
-        if (p.getClass().getName().startsWith("settlement.job.JobBuildRoad"))
-            return settlement.job.JobBuildRoad.problem(tx, ty) == null || p.isPlacable(tx, ty, null, null) == null;
-        return p.isPlacable(tx, ty, null, null) == null;
-    }
+    private static final int MULTI = 0, SIMPLE = 1, SIMPLE_TILE = 2, FIXED = 3, FIRST = 4, EXPANDED = 5;
 
     private static Field fPlacable, fArea, fType;
 
@@ -292,13 +272,6 @@ public final class ToolSync {
                 case FIXED -> ((PlacableFixed) placable).place(a, b, c, d);
                 case FIRST -> ((PlacableSingle) placable).placeFirst(a, b);
                 case EXPANDED -> ((PlacableSingle) placable).placeExpanded(a, b);
-                case JOB_TILE -> {
-                    PlacableMulti pm = (PlacableMulti) placable;
-                    if (copyJobAllowed(pm, a, b))
-                        pm.place(a, b, null, null);
-                    else
-                        MpLog.debug("skipped copied job at " + a + "," + b);
-                }
                 default -> MpLog.err("bad tool kind " + kind);
             }
         } finally {

@@ -10,9 +10,6 @@ the test runs behind it: [status-engineering.md](status-engineering.md).
 - **Everyone runs the same versions.** The same game version (V71.44) and the same
   mod release on every PC; a mismatch is refused at join.
 - **The slowest PC sets the pace.** Lockstep means every PC simulates every tick.
-- **Same language and mods.** Joining is refused (with a message) when the language or the
-  list of enabled mods differs from the host's. Developer/debug mode is switched off
-  automatically while in a session.
 - **Use the same game language.** A few saved texts (tourist reviews, event messages) are
   written in the language of the PC that produced them; with different languages the state
   check can report a difference and resync for no real reason.
