@@ -134,6 +134,23 @@ campaign test in [docs/CAMPAIGN-TEST.md](CAMPAIGN-TEST.md) is for.
   - The profile titles' "new" badge (cleared by hovering) is masked when comparing state.
   - Checked and clean: UI purity test, 500 single UI actions on three seeds, no saved-state change.
 
+- **0.5.3**: from the first long two-player session (three auto-resyncs in nine minutes).
+  - *Bonus caches filled by panels.* `BoostCompound` (every research, city level, title and
+    noble-office bonus) caches per step through a local variable, which the tick-guard rewrite
+    misses; the citizens (standing) panel, open on both PCs before two of the desyncs, fills it
+    on that PC between steps. It recomputes on every call in multiplayer. The same for the battle
+    reload cache `EquipRange.drawInter`.
+  - *Supply depot tooltip* locked deliveries for a quarter day on the hovering PC
+    (`Cache.deliverable` writes a saved lock); the tooltip now reads without writing.
+  - *Session clock* no longer runs at the slowest PC's frame rate (40 fps meant 2/3 speed).
+  - *Speed limit* skips the warm-up after a load or rejoin (it started at 1x for minutes).
+  - *Joining* compares language and mods (name@version) and refuses a mismatch with a message.
+  - *Developer/debug mode* is switched off for the session (they change game logic).
+  - *Hitch*: an object the path index cannot reach no longer rebuilds the index (~280k objects,
+    100-360 ms) every 2 s; the citizens panel triggered it every frame.
+  - *HUD*: the newest chat/system line shows for 15 s ("left the game" stayed up after a rejoin).
+  - Test: `-Dsyxmp.monkey.panel=citizens` keeps that panel open and hovers in it.
+
 - **0.5.2**: pre-play pass.
   - *Leaving a session took one click* (in-game multiplayer panel, "leave session"): the
     two-PC click test dropped the joiner this way. Leaving and stopping hosting now ask first.
