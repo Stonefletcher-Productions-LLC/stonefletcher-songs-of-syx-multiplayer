@@ -107,6 +107,17 @@ public final class TickController {
         MpAutosave.frame();
         Determinism.guardLogFrame();
 
+        ClientConnect.frame();
+        // A desync rejoin in progress: the game is frozen until the host's world is loaded (running
+        // it on alone let the player keep playing a world that is thrown away, every click lost).
+        // (Only until the new connection is in the game: the world load and the catch-up that follow
+        // run normally.)
+        if (ClientConnect.rejoining && !Multiplayer.reloading) {
+            MultiplayerSession rs = Multiplayer.session;
+            if (rs == null || rs.connection == null
+                    || rs.connection.stateEnum() != syxmp.net.ConnectionStateEnum.CLIENT_PLAYING)
+                return;
+        }
         if (!Multiplayer.active()) {
             vanillaUpdate(game, ds, slowDown);
             return;
