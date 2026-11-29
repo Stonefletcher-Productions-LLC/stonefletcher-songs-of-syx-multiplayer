@@ -362,6 +362,11 @@ public final class PatchTable {
                 "view/tool/PlacableSimpleTile", "place", "(II)V", "syxmp/sync/ToolSync", "placeSimpleTile"));
         t.redirects.add(new CallRedirect("view/tool/PlacableFixedTool", null,
                 "view/tool/PlacableFixed", "place", "(IIII)V", "syxmp/sync/ToolSync", "placeFixed"));
+        // Room copy tool: the jobs inside the copied area are placed by calling job.placer().place
+        // directly (Second.java), outside any tool: a JOB_TILE command (ToolSync.copyJobPlace).
+        t.redirects.add(new CallRedirect("view/sett/ui/room/copy/Second", "place",
+                "view/tool/PlacableMulti", "place", "(IILsnake2d/util/datatypes/AREA;Lview/tool/PLACER_TYPE;)V",
+                "syxmp/sync/ToolSync", "copyJobPlace"));
         // UIRoomPlacer's single-item area placable (pools, canals) places through the shared item placer
         // tile by tile (UIRoomPlacer.java:210): the same FIXED command as the fixed tool.
         t.redirects.add(new CallRedirect("view/sett/ui/room/construction/UIRoomPlacer*", null,
